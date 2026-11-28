@@ -32,6 +32,89 @@ if (token) {
 $('keyid').textContent = cfg.keyId;
 $('inbox').textContent = cfg.inbox;
 $('owner').textContent = cfg.owner;
+$('inbox2').textContent = cfg.inbox;
+
+// ---------------- 一键投递：本设备保存一个只能访问信箱仓库的 GitHub 令牌 ----------------
+const TOKEN_KEY = 'sec-drop-token';
+const API = 'https://api.github.com/repos/' + cfg.inbox;
+const repoName = cfg.inbox.split('/')[1];
+$('pat-link').href = 'https://github.com/settings/personal-access-tokens/new?' + new URLSearchParams({
+  name: 'sec 一键投递', description: '只用于向 ' + cfg.inbox + ' 投递加密密钥（Issues 读写）',
+  target_name: cfg.owner, expires_in: '365', issues: 'write',
+}).toString();
+
+const savedToken = () => localStorage.getItem(TOKEN_KEY) || '';
+function showOneClick() {
+  const on = !!savedToken();
+  $('oc-on').hidden = !on;
+  $('oc-off').hidden = on;
+  $('oc-badge').textContent = on ? '已开启' : '未开启';
+  $('oc-badge').className = 'tag' + (on ? ' on' : '');
+  $('submit').textContent = on ? '加密并投递（一键）' : '加密并投递';
+}
+showOneClick();
+
+function gh(path, token, opts = {}) {
+  return fetch(API + path, { ...opts, headers: { Accept: 'application/vnd.github+json',
+    Authorization: 'Bearer ' + token, 'X-GitHub-Api-Version': '2022-11-28', ...(opts.headers || {}) } });
+}
+
+$('pat-save').addEventListener('click', async () => {
+  const t = $('pat').value.trim();
+  $('pat-error').hidden = true;
+  if (!t) return;
+  try {
+    const r = await gh('', t);
+    if (r.status === 401) throw new Error('令牌无效或已过期。');
+    if (r.status === 404) throw new Error('这个令牌访问不到 ' + cfg.inbox + '：创建时 Repository access 要勾选 ' + repoName + '。');
+    if (!r.ok) throw new Error('GitHub 返回 ' + r.status);
+    const repo = await r.json();
+    if (!repo.private) throw new Error(cfg.inbox + ' 不是私有仓库，拒绝启用。');
+    const r2 = await gh('/issues?per_page=1', t);
+    if (!r2.ok) throw new Error('这个令牌没有 Issues 权限：创建时 Permissions 里把 Issues 设为 Read and write。');
+    localStorage.setItem(TOKEN_KEY, t);
+    $('pat').value = '';
+    showOneClick();
+  } catch (err) {
+    $('pat-error').textContent = err.message;
+    $('pat-error').hidden = false;
+  }
+});
+$('pat-clear').addEventListener('click', () => { localStorage.removeItem(TOKEN_KEY); showOneClick(); });
+
+// 一键提交后等 sec-server 处理：issue 被删除 = 已入库；被关闭且写明失败 = 拒收。
+async function waitStored(token, number) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < 120000) {
+    await new Promise(r => setTimeout(r, 4000));
+    let r;
+    try { r = await gh('/issues/' + number, token); } catch (_) { continue; }
+    if (r.status === 404 || r.status === 410) {
+      $('sent-title').textContent = '✓ 已入库';
+      $('sent-title').className = 'ok';
+      $('sent-msg').textContent = 'Mac Mini 已加密保存，投递记录已自动删除。可以关闭页面了。';
+      return;
+    }
+    if (r.ok) {
+      const is = await r.json();
+      if (is.state === 'closed') {
+        const first = (is.body || '').split('\n')[0];
+        if (first.startsWith('sec-server 已处理')) {
+          $('sent-title').textContent = '✓ 已入库';
+          $('sent-title').className = 'ok';
+          $('sent-msg').textContent = 'Mac Mini 已加密保存。';
+        } else {
+          $('sent-title').textContent = '✗ 没有入库';
+          $('sent-title').className = 'error';
+          $('sent-msg').textContent = first.replace(/^sec-server 处理失败：/, '');
+        }
+        return;
+      }
+    }
+  }
+  $('sent-title').textContent = '已投递，Mac Mini 暂时没有处理';
+  $('sent-msg').textContent = '投递安全地放在信箱里（只有密文）。Mac Mini 在线后会自动入库，不用重新提交。';
+}
 
 function fail(msg) {
   $('error').textContent = msg;
@@ -64,6 +147,25 @@ $('form').addEventListener('submit', async (e) => {
     const title = 'sec drop ' + new Date().toISOString().slice(0, 16).replace('T', ' ');
     const url = 'https://github.com/' + cfg.inbox + '/issues/new?title=' + encodeURIComponent(title) +
       '&body=' + encodeURIComponent(body);
+    const token = savedToken();
+    if (token) {
+      const r = await gh('/issues', token, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, body }) });
+      if (r.status === 201) {
+        const is = await r.json();
+        $('value').value = '';
+        $('value-multi').value = '';
+        $('form').hidden = true;
+        $('sent').hidden = false;
+        $('sent-msg').textContent = '已提交到信箱，Mac Mini 大约半分钟内处理，这里会显示结果。';
+        waitStored(token, is.number);
+        return;
+      }
+      if (r.status === 401) localStorage.removeItem(TOKEN_KEY);
+      showOneClick();
+      $('submit').disabled = false;
+      return fail('一键投递失败（GitHub 返回 ' + r.status + (r.status === 401 ? '，令牌已失效，已在本设备关闭一键投递' : '') + '）。再点一次会改用跳转 GitHub 的方式。');
+    }
     if (url.length > MAX_URL) {
       $('submit').disabled = false;
       return fail('内容太长，GitHub 的地址放不下。请在 Mac 上用 sec set ... --clip 录入。');

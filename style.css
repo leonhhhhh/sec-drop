@@ -17,4 +17,9 @@ button { margin-top:10px; padding:10px 18px; font:inherit; border:0; border-radi
 button:disabled { opacity:.5; }
 .error { color:var(--danger); }
 #mode-request:not([hidden]) ~ #form #free-fields { display:none; }
-ul { padding-left:18px; margin:8px 0 0; }
+ul, ol { padding-left:18px; margin:8px 0 0; }
+li { margin:4px 0; }
+.tag { display:inline-block; padding:0 7px; border-radius:9px; font-size:12px; font-weight:400; background:rgba(127,127,127,.15); color:var(--muted); }
+.tag.on { background:rgba(27,127,59,.15); color:#1b7f3b; }
+button.secondary { background:transparent; color:var(--accent); border:1px solid var(--accent); }
+.ok { color:#1b7f3b; }

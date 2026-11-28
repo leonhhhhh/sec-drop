@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://api.github.com; form-action 'none'; base-uri 'none'">
 <title>sec 加密投递</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
@@ -39,8 +39,32 @@
   <div id="done" hidden>
     <h1>✓ 已加密，正在跳转到 GitHub</h1>
     <p>在 GitHub 页面上点 <strong>Create</strong>（提交）。sec-server 大约半分钟内入库，并自动删除这个 issue。</p>
+    <p class="muted small">想以后只点一次？展开下方“一键投递”，在这台设备设置一次即可。</p>
+  </div>
+  <div id="sent" hidden>
+    <h1 id="sent-title">已投递，等待入库…</h1>
+    <p id="sent-msg" class="muted"></p>
   </div>
 </div>
+
+<details class="card" id="oneclick">
+  <summary>一键投递 <span id="oc-badge" class="tag"></span></summary>
+  <div id="oc-on" hidden>
+    <p class="small">这台设备已开启一键投递：点“加密并投递”后直接提交，不再跳到 GitHub。</p>
+    <button type="button" id="pat-clear" class="secondary">在这台设备关闭</button>
+  </div>
+  <div id="oc-off">
+    <p class="small">在这台设备设置一次，以后投递只需点一次。令牌只保存在这台设备的浏览器里，不会发给任何人。</p>
+    <ol class="small">
+      <li>打开 <a id="pat-link" target="_blank" rel="noopener noreferrer">创建令牌</a>（已预填名称、一年有效期和 Issues 读写权限）。</li>
+      <li><strong>Repository access</strong> 选 <em>Only select repositories</em> → 只勾 <code id="inbox2"></code>。</li>
+      <li>点 Generate token，复制令牌，回到这里粘贴保存。</li>
+    </ol>
+    <label>令牌<input type="password" id="pat" autocomplete="off" spellcheck="false" placeholder="github_pat_…"></label>
+    <button type="button" id="pat-save">保存并验证</button>
+    <p class="error" id="pat-error" hidden></p>
+  </div>
+</details>
 
 <details class="card muted small">
   <summary>这是怎么保证安全的？</summary>
