@@ -20,12 +20,13 @@
   </div>
   <div id="mode-free" hidden>
     <h1>存一个新密钥</h1>
-    <p class="muted small">只能新建；要更新已有的密钥，请在 Mac 上用 <code>sec set</code> 生成链接。</p>
+    <p class="muted small">在下面填要保存到的位置。只能新建；要更新已有的密钥，请在 Mac 上用 <code>sec set</code> 生成链接。</p>
+    <p class="muted small">如果你是从 <code>sec set</code> 给的链接进来的，却看到这个页面，说明链接不完整（# 后面的部分丢了），请重新复制完整链接。</p>
   </div>
 
   <form id="form" autocomplete="off">
     <div id="free-fields">
-      <label class="free">保存到（scope/NAME）<input id="ref" placeholder="heygo/OPENAI_KEY" autocapitalize="off" spellcheck="false"></label>
+      <label class="free">保存到（scope/NAME）<input id="ref" placeholder="例如 heygo/OPENAI_KEY" autocapitalize="off" spellcheck="false"></label>
       <label class="free">说明（可选）<input id="new-desc" maxlength="200"></label>
     </div>
     <label>值（单行）<input type="password" id="value" autocomplete="off" autofocus></label>

@@ -6,7 +6,12 @@ const REF_RE = /^[a-z0-9][a-z0-9_-]{0,63}\/[A-Za-z_][A-Za-z0-9_]{0,127}$/;
 const MAX_URL = 7800; // GitHub 新建 issue 的地址太长会被拒绝
 
 // 读取链接片段（# 后面的部分不会发给 GitHub Pages 服务器），读完立即从地址栏抹掉，免得令牌留在历史记录里。
-const params = new URLSearchParams(location.hash.slice(1));
+// 抹掉地址栏后存进 sessionStorage（只在这个标签页里、关闭即清除），这样刷新页面不会丢失链接信息。
+const STASH = 'sec-drop-link';
+let hash = location.hash.slice(1);
+if (hash) sessionStorage.setItem(STASH, hash);
+else hash = sessionStorage.getItem(STASH) || '';
+const params = new URLSearchParams(hash);
 const token = params.get('t') || '';
 const ref = params.get('r') || '';
 const desc = params.get('d') || '';
@@ -135,7 +140,8 @@ $('form').addEventListener('submit', async (e) => {
     payload.r = ref;
   } else {
     const r = $('ref').value.trim();
-    if (!REF_RE.test(r)) return fail('请按 scope/NAME 填写，例如 heygo/OPENAI_KEY（scope 小写，NAME 用字母数字下划线）。');
+    if (!r) return fail('“保存到”还没填：写上要保存的位置，例如 heygo/OPENAI_KEY（灰色字只是示例）。');
+    if (!REF_RE.test(r)) return fail('“保存到”格式不对：要写成 scope/NAME，例如 heygo/OPENAI_KEY（scope 小写，NAME 用字母数字下划线）。');
     payload.r = r;
     payload.d = $('new-desc').value.trim();
   }
@@ -157,6 +163,7 @@ $('form').addEventListener('submit', async (e) => {
         $('value-multi').value = '';
         $('form').hidden = true;
         $('sent').hidden = false;
+        sessionStorage.removeItem(STASH);
         $('sent-msg').textContent = '已提交到信箱，Mac Mini 大约半分钟内处理，这里会显示结果。';
         waitStored(token, is.number);
         return;
@@ -172,6 +179,7 @@ $('form').addEventListener('submit', async (e) => {
     }
     $('value').value = '';
     $('value-multi').value = '';
+    sessionStorage.removeItem(STASH);
     $('form').hidden = true;
     $('done').hidden = false;
     location.assign(url);
