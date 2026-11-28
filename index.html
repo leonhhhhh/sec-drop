@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; form-action 'none'; base-uri 'none'">
+<title>sec 加密投递</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head><body>
+<header><img src="favicon.svg" alt="" width="20" height="20"> sec 加密投递</header>
+<main>
+<div class="card">
+  <div id="mode-request" hidden>
+    <h1>填写密钥</h1>
+    <p>保存到：<code class="big" id="target"></code></p>
+    <p id="desc-line" hidden>说明：<span id="desc"></span></p>
+    <p class="muted small" id="expires"></p>
+  </div>
+  <div id="mode-free" hidden>
+    <h1>存一个新密钥</h1>
+    <p class="muted small">只能新建；要更新已有的密钥，请在 Mac 上用 <code>sec set</code> 生成链接。</p>
+  </div>
+
+  <form id="form" autocomplete="off">
+    <div id="free-fields">
+      <label class="free">保存到（scope/NAME）<input id="ref" placeholder="heygo/OPENAI_KEY" autocapitalize="off" spellcheck="false"></label>
+      <label class="free">说明（可选）<input id="new-desc" maxlength="200"></label>
+    </div>
+    <label>值（单行）<input type="password" id="value" autocomplete="off" autofocus></label>
+    <details><summary class="muted">多行内容（PEM、JSON 等）</summary>
+      <label>多行值<textarea id="value-multi" rows="6" spellcheck="false"></textarea></label>
+    </details>
+    <p class="error" id="error" hidden></p>
+    <button id="submit">加密并投递</button>
+  </form>
+
+  <div id="done" hidden>
+    <h1>✓ 已加密，正在跳转到 GitHub</h1>
+    <p>在 GitHub 页面上点 <strong>Create</strong>（提交）。sec-server 大约半分钟内入库，并自动删除这个 issue。</p>
+  </div>
+</div>
+
+<details class="card muted small">
+  <summary>这是怎么保证安全的？</summary>
+  <ul>
+    <li>值在你的浏览器里用 Mac Mini 的公钥加密（ECDH P-256 + AES-256-GCM），只有 Mac Mini 上的私钥能解开。GitHub 和这个页面都只经手密文。</li>
+    <li>提交到私有仓库 <code id="inbox"></code> 的 issue，需要登录 <code id="owner"></code> 的 GitHub 账号；别人提交的会被拒收。</li>
+    <li>链接里的一次性令牌放在 <code>#</code> 后面，浏览器不会把它发给服务器，打开页面后也会立即从地址栏抹掉。</li>
+    <li>公钥指纹：<code id="keyid"></code>，应与 Mac 上 <code>sec-server drop status</code> 显示的一致。</li>
+  </ul>
+</details>
+</main>
+</body></html>
